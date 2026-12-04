@@ -45,3 +45,8 @@ def test_invalid_variant_is_rejected():
     row = {"user_id": "u1", "variant": "holdout", "converted": False}
     with pytest.raises(ValueError):
         core.analyze([row])
+
+
+def test_unhashable_variant_is_reported_not_raised():
+    errors = core.validate_records([{"user_id": "u1", "variant": [], "converted": False}])
+    assert any("variant" in error for error in errors)
