@@ -1,14 +1,47 @@
+import pytest
+
 from ab_testing_experimentation_analytics import core
 
-def test_validation_rejects_non_object_rows():
-    assert core.validate_records(["bad"]) == ["record[0] must be an object"]
 
-def test_analysis_handles_empty_input():
-    result = core.analyze([])
-    assert result is not None
+def test_calculates_user_level_conversion_rates_and_lift():
+    rows = [
+        {"user_id": "c1", "variant": "control", "converted": False},
+        {"user_id": "c2", "variant": "control", "converted": True},
+        {"user_id": "t1", "variant": "treatment", "converted": True},
+        {"user_id": "t2", "variant": "treatment", "converted": True},
+    ]
+    result = core.analyze(rows)
+    assert result["status"] == "calculated"
+    assert result["control"]["conversion_rate"] == 0.5
+    assert result["treatment"]["conversion_rate"] == 1.0
+    assert result["absolute_lift"] == 0.5
+    assert result["relative_lift"] == 1.0
 
-def test_analysis_is_repeatable():
-    sample = [{"record_id": "r1", "event_date": "2026-01-01"}]
-    first = core.analyze(sample)
-    second = core.analyze(sample)
-    assert first == second
+
+def test_insufficient_data_returns_explicit_status():
+    assert core.analyze([])["status"] == "insufficient_data"
+
+
+def test_zero_control_rate_has_no_relative_lift():
+    rows = [
+        {"user_id": "c1", "variant": "control", "converted": False},
+        {"user_id": "t1", "variant": "treatment", "converted": True},
+    ]
+    assert core.analyze(rows)["relative_lift"] is None
+
+
+def test_duplicate_users_within_variant_are_rejected():
+    row = {"user_id": "u1", "variant": "control", "converted": False}
+    assert any("duplicates" in error for error in core.validate_records([row, row]))
+
+
+@pytest.mark.parametrize("converted", [0, 1, "yes", None])
+def test_conversion_flag_must_be_boolean(converted):
+    row = {"user_id": "u1", "variant": "control", "converted": converted}
+    assert any("boolean" in error for error in core.validate_records([row]))
+
+
+def test_invalid_variant_is_rejected():
+    row = {"user_id": "u1", "variant": "holdout", "converted": False}
+    with pytest.raises(ValueError):
+        core.analyze([row])
