@@ -14,7 +14,7 @@ def validate_records(records: Any) -> list[str]:
             errors.append(f"record[{index}] must be an object")
             continue
         variant = row.get("variant")
-        if variant not in {"control", "treatment"}:
+        if not isinstance(variant, str) or variant not in {"control", "treatment"}:
             errors.append(f"record[{index}].variant must be control or treatment")
         user_id = row.get("user_id")
         if not isinstance(user_id, str) or not user_id.strip():
