@@ -50,3 +50,16 @@ def test_invalid_variant_is_rejected():
 def test_unhashable_variant_is_reported_not_raised():
     errors = core.validate_records([{"user_id": "u1", "variant": [], "converted": False}])
     assert any("variant" in error for error in errors)
+
+
+def test_calculates_two_proportion_test_and_confidence_interval():
+    rows = []
+    for index in range(100):
+        rows.append({"user_id": f"c{index}", "variant": "control", "converted": index < 10})
+        rows.append({"user_id": f"t{index}", "variant": "treatment", "converted": index < 20})
+    inference = core.analyze(rows)["inference"]
+    assert inference["method"].startswith("two-sided pooled two-proportion")
+    assert 0 <= inference["p_value"] <= 1
+    assert len(inference["absolute_lift_95ci"]) == 2
+    assert inference["absolute_lift_95ci"][0] < inference["absolute_lift_95ci"][1]
+    assert inference["statistically_significant_at_0_05"] is True
