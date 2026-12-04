@@ -63,3 +63,11 @@ def test_calculates_two_proportion_test_and_confidence_interval():
     assert len(inference["absolute_lift_95ci"]) == 2
     assert inference["absolute_lift_95ci"][0] < inference["absolute_lift_95ci"][1]
     assert inference["statistically_significant_at_0_05"] is True
+
+
+def test_user_cannot_be_assigned_to_both_experiment_arms():
+    rows = [
+        {"user_id": "u1", "variant": "control", "converted": False},
+        {"user_id": "u1", "variant": "treatment", "converted": True},
+    ]
+    assert any("across experiment arms" in error for error in core.validate_records(rows))
