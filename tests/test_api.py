@@ -11,7 +11,7 @@ def test_health_endpoint():
 
 
 def test_analyze_endpoint_returns_domain_result():
-    response = client.post("/analyze", json={"records": [{"user_id":"u1","variant":"control","converted":false},{"user_id":"u2","variant":"treatment","converted":true}]})
+    response = client.post("/analyze", json={"records": [{"user_id":"u1","variant":"control","converted":False},{"user_id":"u2","variant":"treatment","converted":True}]})
     assert response.status_code == 200
     assert "result" in response.json()
     assert response.json()["result"] is not None
