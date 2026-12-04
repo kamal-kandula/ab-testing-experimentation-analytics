@@ -1,49 +1,51 @@
-# A/B Testing & Experimentation Analytics Platform
+# A/B Testing & Experimentation Analytics
 
-> Independent portfolio project · Experimentation Analytics
+A reproducible two-arm conversion experiment analyzer with input validation, conversion-rate lift, a two-proportion significance test, and a 95% confidence interval for absolute lift.
 
-A two-arm experiment summary that reports control and treatment conversion rates and observed lift.
+## Implemented
 
-## What is implemented
+- Validate unique user assignments within each experiment arm and boolean conversion outcomes.
+- Calculate control and treatment sample sizes, conversions, and conversion rates.
+- Calculate absolute and relative lift.
+- Run a two-sided pooled two-proportion z-test using the normal approximation.
+- Report a 95% Wald confidence interval for the absolute difference in conversion rates.
+- Expose the analysis through FastAPI and test the domain and HTTP contracts in CI.
 
-`src/ab_testing_experimentation_analytics/core.py` contains the domain logic. The public functions are `validate_records` and `analyze`; their inputs are ordinary Python records so the logic can be tested without cloud credentials.
-
-This is descriptive analysis only. It does not claim statistical significance, causal validity, or sample-ratio-mismatch checks.
-
-## Technology
-
-Python SQL Pandas SciPy Docker
-
-## Run locally
-
-Python 3.10 or newer is required. From this directory:
+## Setup
 
 ```bash
 python -m venv .venv
-# macOS / Linux
 source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
-python -m pytest -q
+python -m pip install -e ".[dev]"
+pytest -q
 ```
 
-If you want to run the HTTP service, start it with the module shown in `pyproject.toml` and the package API file. The interactive API schema is available at `/docs` when the service is running.
+## Run the API
 
-## Repository layout
+```bash
+uvicorn ab_testing_experimentation_analytics.api:app --reload
+```
 
-- `src/` — application and domain code
-- `tests/` — deterministic tests using local inputs
-- `data/` or `examples/` — small example inputs where included
-- `docs/` — design, operations, and security notes
-- `.github/workflows/` — automated checks
+Open http://127.0.0.1:8000/docs and submit POST /analyze with records such as:
 
-## Design notes
+```json
+{
+  "records": [
+    {"user_id": "c-1", "variant": "control", "converted": false},
+    {"user_id": "c-2", "variant": "control", "converted": true},
+    {"user_id": "t-1", "variant": "treatment", "converted": true},
+    {"user_id": "t-2", "variant": "treatment", "converted": true}
+  ]
+}
+```
 
-The domain logic is kept separate from cloud services and external providers. That makes the rules testable locally and leaves credentials, deployment topology, and managed-service choices in the infrastructure layer. Example records are synthetic. No production deployment, customer data, benchmark result, or cloud execution is claimed here.
+## Statistical interpretation
 
-## Next engineering steps
+The z-test assumes independent observations and a valid randomized two-arm design. The confidence interval is an unpooled Wald interval and can perform poorly with small samples or rates near 0/1. This project does not yet check sample-ratio mismatch, repeated peeking, clustering, covariate adjustment, multiple comparisons, or experiment assignment integrity. A p-value is not the probability that the treatment works and does not establish causality when randomization assumptions fail.
 
-The next step is to connect the relevant managed service, add an integration test against that service, and record the runtime configuration used. Those steps should be completed before describing the project as deployed.
+## Scope
+
+Example records are synthetic. No experiment result, customer dataset, or production deployment is claimed. Review sample sizes, experiment design, guardrail metrics, and practical effect size before making a product decision.
 
 ## License
 
