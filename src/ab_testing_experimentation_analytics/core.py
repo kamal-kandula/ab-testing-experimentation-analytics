@@ -9,7 +9,7 @@ def validate_records(records: Any) -> list[str]:
     if not isinstance(records, list):
         return ["records must be a list"]
     errors: list[str] = []
-    seen: set[tuple[str, str]] = set()
+    seen: set[str] = set()
     for index, row in enumerate(records):
         if not isinstance(row, dict):
             errors.append(f"record[{index}] must be an object")
@@ -21,10 +21,9 @@ def validate_records(records: Any) -> list[str]:
         if not isinstance(user_id, str) or not user_id.strip():
             errors.append(f"record[{index}].user_id must be non-empty text")
         elif isinstance(variant, str):
-            key = (variant, user_id)
-            if key in seen:
-                errors.append(f"record[{index}] duplicates a user within variant {variant}")
-            seen.add(key)
+            if user_id in seen:
+                errors.append(f"record[{index}].user_id is assigned more than once across experiment arms")
+            seen.add(user_id)
         if not isinstance(row.get("converted"), bool):
             errors.append(f"record[{index}].converted must be boolean")
     return errors
